@@ -210,7 +210,6 @@ object FieldAnalyzer {
         val notes = mutableListOf<String>()
         if (signature != 0x0502) notes += "Signature bukan 0x0502; format perlu diperiksa."
         if (stringOffset !in 0 until sectionLength) notes += "Offset string berada di luar section."
-        if (entityCount == 0) notes += "Tidak ada entitas yang terdaftar."
         if (akaoOffsets.any { it >= sectionLength.toLong() }) {
             notes += "Ada offset AKAO di luar section."
         }

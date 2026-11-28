@@ -99,6 +99,11 @@ object FieldBinaryWriter {
             val newBytes = if (translated.isNullOrBlank() || translated == dialog.preview) {
                 oldBytes
             } else {
+                FieldTextCodec.validateChoiceLayout(
+                    dialog.preview,
+                    translated,
+                    "TEXT" + (dialog.index - 1).toString().padStart(3, '0')
+                )
                 FieldTextCodec.encode(translated)
             }
             DialogGroup(pointer, dialog, oldBytes, newBytes)

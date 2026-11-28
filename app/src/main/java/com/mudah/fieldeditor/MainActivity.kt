@@ -772,6 +772,13 @@ class MainActivity : ComponentActivity() {
             if (translated.isNotBlank()) {
                 try {
                     FieldTextCodec.encode(translated)
+                    val originalDialog = currentDialogs.firstOrNull { it.index == dialogIndex }
+                        ?: throw IllegalArgumentException("Dialog asli tidak ditemukan.")
+                    FieldTextCodec.validateChoiceLayout(
+                        originalDialog.preview,
+                        translated,
+                        "TEXT" + textId.toString().padStart(3, '0')
+                    )
                 } catch (error: Exception) {
                     throw IllegalArgumentException(
                         "TEXT" + textId.toString().padStart(3, '0') + ": " +

@@ -72,8 +72,60 @@ object FieldTextCodec {
         }
     }
 
+    private val windowDirectivePattern = Regex("(?i)^#[xycwhlt]+\\s+[-+]?\\d")
+
     init {
         check(normalChars.length == 0xE0) { "Tabel karakter FF7 PC harus memiliki 224 slot." }
+    }
+
+    fun validateChoiceLayout(original: String, translated: String, label: String = "Dialog") {
+        val expected = choiceLayout(original)
+        val actual = choiceLayout(translated)
+        require(expected == actual) {
+            label + ": jumlah dan posisi {CHOICE} harus sama dengan dialog asli agar pilihan game tetap cocok dengan skrip."
+        }
+    }
+
+    private fun choiceLayout(value: String): List<Pair<Int, Int>> {
+        val source = value.replace("\\r\\n", "\\n").replace('\\r', '\\n')
+        val result = mutableListOf<Pair<Int, Int>>()
+        var line = 0
+        var count = 0
+        var i = 0
+        while (i < source.length) {
+            when (source[i]) {
+                '\\\\' -> i = (i + 2).coerceAtMost(source.length)
+                '\\n' -> {
+                    if (count > 0) result += line to count
+                    count = 0
+                    line++
+                    i++
+                }
+                '{' -> {
+                    val end = source.indexOf('}', i + 1)
+                    if (end < 0) {
+                        i++
+                        continue
+                    }
+                    val command = source.substring(i + 1, end).trim().uppercase(java.util.Locale.ROOT)
+                    if (command == "CHOICE" || command == "E0") count++
+                    if (command == "NEW" || command == "NEW PAGE") {
+                        val newline = source.indexOf('\\n', end + 1)
+                        if (newline >= 0) {
+                            if (count > 0) result += line to count
+                            count = 0
+                            line++
+                            i = newline + 1
+                            continue
+                        }
+                    }
+                    i = end + 1
+                }
+                else -> i++
+            }
+        }
+        if (count > 0) result += line to count
+        return result
     }
 
     fun decode(bytes: ByteArray): String {
@@ -142,14 +194,18 @@ object FieldTextCodec {
     }
 
     fun encode(text: String): ByteArray {
+        val source = text.replace("\r\n", "\n").replace('\r', '\n')
+        require(!windowDirectivePattern.containsMatchIn(source)) {
+            "Direktif posisi/ukuran jendela (#xwlt dan sejenisnya) tidak didukung oleh editor teks dialog."
+        }
         val output = ArrayList<Byte>()
         var i = 0
-        while (i < text.length) {
-            val c = text[i]
+        while (i < source.length) {
+            val c = source[i]
 
             if (c == '\\') {
-                require(i + 1 < text.length) { "Karakter escape berada di akhir teks." }
-                val escaped = text[i + 1]
+                require(i + 1 < source.length) { "Karakter escape berada di akhir teks." }
+                val escaped = source[i + 1]
                 require(escaped == '\\' || escaped == '{' || escaped == '}' || escaped == '#') {
                     "Escape tidak dikenal: \\$escaped"
                 }
@@ -163,12 +219,13 @@ object FieldTextCodec {
             }
 
             if (c == '{') {
-                val end = text.indexOf('}', i + 1)
+                val end = source.indexOf('}', i + 1)
                 require(end >= 0) { "Kurung perintah tidak ditutup." }
-                val command = text.substring(i + 1, end).trim()
+                val command = source.substring(i + 1, end).trim()
                 val normalized = command.uppercase(java.util.Locale.ROOT)
                 val rawSingle = Regex("^[0-9A-F]{2}$").matchEntire(normalized)
                 val rawPair = Regex("^FE\\s+([0-9A-F]{2})$").matchEntire(normalized)
+                var nextIndex = end + 1
                 when {
                     rawSingle != null -> {
                         val value = normalized.toInt(16)
@@ -212,33 +269,30 @@ object FieldTextCodec {
                     }
                     simpleCommands.containsKey(normalized) -> {
                         if (normalized == "NEW" || normalized == "NEW PAGE") {
-                            require(end + 1 < text.length && text[end + 1] == '\n') {
-                                "{NEW} harus langsung diikuti baris baru."
+                            val newline = source.indexOf('\n', end + 1)
+                            require(newline >= 0) {
+                                "{NEW} harus diikuti baris baru. Teks sebelum baris baru hanya boleh menjadi catatan."
                             }
+                            nextIndex = newline + 1
                         }
                         output.addAll(simpleCommands.getValue(normalized).toList())
                     }
                     else -> throw IllegalArgumentException("Perintah FF7 PC tidak dikenal: {$command}")
                 }
-                i = end + 1
-                if ((normalized == "NEW" || normalized == "NEW PAGE") &&
-                    i < text.length && text[i] == '\n'
-                ) {
-                    i++
-                }
+                i = nextIndex
                 continue
             }
 
             when {
-                text.startsWith("…\"", i) -> {
+                source.startsWith("…\"", i) -> {
                     output.add(0xE4.toByte())
                     i += 2
                 }
-                text.startsWith(".\"", i) -> {
+                source.startsWith(".\"", i) -> {
                     output.add(0xE3.toByte())
                     i += 2
                 }
-                text.startsWith(", ", i) -> {
+                source.startsWith(", ", i) -> {
                     output.add(0xE2.toByte())
                     i += 2
                 }

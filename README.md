@@ -11,13 +11,13 @@ Android-native editor for Final Fantasy VII PC field dialogue in flevel.lgp.
 5. A blank translation is treated as unchanged. Missing blocks are allowed.
 6. Build a new flevel.lgp. The source archive is never overwritten by the editor.
 
-TXT imports are checked for supported characters and control-code syntax before they are staged. A malformed token or unsupported character stops the import with the relevant TEXT number.
+TXT imports are checked for supported characters, control-code syntax, and the original {CHOICE} count/line positions before they are staged. A malformed token, unsupported character, or incompatible choice layout stops the import with the relevant TEXT number.
 
 ## FF7 PC field text tokens
 
 ### Text and special glyphs
 
-- {CHOICE}, {TAB}, {NEW} (must be followed immediately by a newline)
+- {CHOICE}, {TAB}, {NEW} (must eventually be followed by a newline; text between {NEW} and that newline is treated as a note and ignored)
 - {CLOUD}, {BARRET}, {TIFA}, {AERITH}/{AERIS}, {RED XIII}, {YUFFIE}, {CAIT SITH}, {VINCENT}, {CID}
 - {PARTY #1}, {PARTY #2}, {PARTY #3}
 - {NOTHING}
@@ -38,7 +38,7 @@ Escape literal characters with \{, \}, \\, and \#.
 ## Intentionally unsupported
 
 - Unknown brace commands are rejected instead of being silently converted to text.
-- {POS ...} is not a text-byte opcode; it requires field-script/window changes and is outside this text-only writer.
+- {POS ...} and touphScript window directives such as #xwlt are not text-byte opcodes; they require field-script/window changes and are outside this text-only writer. Escape a literal leading hash with \\#.
 - PS1-specific command labels such as {NUM}, {HEX}, {SCROLL}, {RNUM}, and {FIXED} are not mapped to PC opcodes.
 
 ## Validation

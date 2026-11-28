@@ -65,7 +65,28 @@ class FieldTextCodecTest {
     }
 
     @Test
-    fun newPageMustStartTheNextLine() {
+    fun newPageAllowsCommentsUntilTheNextLine() {
+        val encoded = FieldTextCodec.encode("{NEW} catatan internal\\nLanjutan")
+        assertEquals("{NEW}\\nLanjutan", FieldTextCodec.decode(encoded))
+    }
+
+    @Test
+    fun newPageMustEventuallyEndAtANewline() {
         assertThrows(IllegalArgumentException::class.java) { FieldTextCodec.encode("{NEW}lanjut") }
+    }
+
+    @Test
+    fun windowDirectivesAndChoiceLayoutChangesAreRejected() {
+        assertThrows(IllegalArgumentException::class.java) {
+            FieldTextCodec.encode("#xwlt 10 150 75 1")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            FieldTextCodec.validateChoiceLayout("{CHOICE}\\nPilihan A", "Judul\\n{CHOICE}\\nPilihan A", "TEXT000")
+        }
+    }
+
+    @Test
+    fun crlfTextIsNormalized() {
+        assertEquals("Baris satu\\nBaris dua", FieldTextCodec.decode(FieldTextCodec.encode("Baris satu\\r\\nBaris dua")))
     }
 }
