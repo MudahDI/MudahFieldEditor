@@ -66,8 +66,8 @@ class FieldTextCodecTest {
 
     @Test
     fun newPageAllowsCommentsUntilTheNextLine() {
-        val encoded = FieldTextCodec.encode("{NEW} catatan internal\\nLanjutan")
-        assertEquals("{NEW}\\nLanjutan", FieldTextCodec.decode(encoded))
+        val encoded = FieldTextCodec.encode("{NEW} catatan internal\nLanjutan")
+        assertEquals("{NEW}\nLanjutan", FieldTextCodec.decode(encoded))
     }
 
     @Test
@@ -81,12 +81,22 @@ class FieldTextCodecTest {
             FieldTextCodec.encode("#xwlt 10 150 75 1")
         }
         assertThrows(IllegalArgumentException::class.java) {
-            FieldTextCodec.validateChoiceLayout("{CHOICE}\\nPilihan A", "Judul\\n{CHOICE}\\nPilihan A", "TEXT000")
+            FieldTextCodec.validateChoiceLayout("{CHOICE}\nPilihan A", "Judul\n{CHOICE}\nPilihan A", "TEXT000")
         }
     }
 
     @Test
     fun crlfTextIsNormalized() {
-        assertEquals("Baris satu\\nBaris dua", FieldTextCodec.decode(FieldTextCodec.encode("Baris satu\\r\\nBaris dua")))
+        assertEquals("Baris satu\nBaris dua", FieldTextCodec.decode(FieldTextCodec.encode("Baris satu\r\nBaris dua")))
     }
+
+    @Test
+    fun duplicateGlyphBytesRemainByteExact() {
+        val original = byteArrayOf(
+            0xC7.toByte(), 0xCA.toByte(), 0xCB.toByte(), 0xCC.toByte(), 0xCD.toByte(), 0xFF.toByte()
+        )
+        assertEquals("{C7}{CA}{CB}{CC}{CD}", FieldTextCodec.decode(original))
+        assertArrayEquals(original, FieldTextCodec.encode(FieldTextCodec.decode(original)))
+    }
+
 }

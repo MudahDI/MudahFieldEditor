@@ -37,6 +37,10 @@ object FieldTextCodec {
     )
 
     // FE-prefixed opcodes used by FF7 PC field text.
+    // These bytes duplicate glyphs already present earlier in the PC font table.
+    // Keep them as hex tokens when decoding so a read/write cycle preserves the original byte.
+    private val duplicateGlyphBytes = setOf(0xC7, 0xCA, 0xCB, 0xCC, 0xCD)
+
     private val controlCommands = mapOf(
         0xD2 to "GRAY", 0xD3 to "BLUE", 0xD4 to "RED", 0xD5 to "PURPLE",
         0xD6 to "GREEN", 0xD7 to "CYAN", 0xD8 to "YELLOW", 0xD9 to "WHITE",
@@ -87,15 +91,15 @@ object FieldTextCodec {
     }
 
     private fun choiceLayout(value: String): List<Pair<Int, Int>> {
-        val source = value.replace("\\r\\n", "\\n").replace('\\r', '\\n')
+        val source = value.replace("\r\n", "\n").replace('\r', '\n')
         val result = mutableListOf<Pair<Int, Int>>()
         var line = 0
         var count = 0
         var i = 0
         while (i < source.length) {
             when (source[i]) {
-                '\\\\' -> i = (i + 2).coerceAtMost(source.length)
-                '\\n' -> {
+                '\\' -> i = (i + 2).coerceAtMost(source.length)
+                '\n' -> {
                     if (count > 0) result += line to count
                     count = 0
                     line++
@@ -110,7 +114,7 @@ object FieldTextCodec {
                     val command = source.substring(i + 1, end).trim().uppercase(java.util.Locale.ROOT)
                     if (command == "CHOICE" || command == "E0") count++
                     if (command == "NEW" || command == "NEW PAGE") {
-                        val newline = source.indexOf('\\n', end + 1)
+                        val newline = source.indexOf('\n', end + 1)
                         if (newline >= 0) {
                             if (count > 0) result += line to count
                             count = 0
@@ -137,7 +141,7 @@ object FieldTextCodec {
                 value == END -> break
                 value < 0xE0 -> {
                     val c = normalChars[value]
-                    if (c == RAW) {
+                    if (c == RAW || value in duplicateGlyphBytes) {
                         out.append(if (value == 0xAA) "{NOTHING}" else "{%02X}".format(value))
                     } else {
                         if (c == '\\' || c == '{' || c == '}' || c == '#') out.append('\\')
