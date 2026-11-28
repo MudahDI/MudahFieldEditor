@@ -38,9 +38,9 @@ Escape literal characters with \{, \}, \\, and \#.
 ## Intentionally unsupported
 
 - Unknown brace commands are rejected instead of being silently converted to text.
-- {POS ...}, touphScript window directives such as #xwlt, and question directives such as #o are not text-byte opcodes; they require field-script/window changes and are outside this text-only writer. Escape a literal leading hash with \#.
+- {POS ...}, touphScript window/question directives such as #xwlt, #s, and #o are not text-byte opcodes; they require field-script/window changes and are outside this text-only writer. Escape a literal leading hash with \#.
 - PS1-specific command labels such as {NUM}, {HEX}, {SCROLL}, {RNUM}, and {FIXED} are not mapped to PC opcodes.
 
 ## Validation
 
-The app validates rebuilt field data, re-reads the resulting field/dialog table, rebuilds the LGP archive, checks all entries and preserved payloads, and verifies the saved archive by size and SHA-256. Unit tests cover the PC text byte map, control opcodes, escape handling, and lossless raw-token round trips.
+The app validates rebuilt field data, re-reads the resulting field/dialog table, rebuilds the LGP archive, checks all entries and preserved payloads, and verifies the saved archive by size and SHA-256. Unit tests cover every single-byte value, every FE opcode byte, PC control opcodes, escape handling, and lossless raw-token round trips.

@@ -84,6 +84,9 @@ class FieldTextCodecTest {
             FieldTextCodec.encode("#o 1 2")
         }
         assertThrows(IllegalArgumentException::class.java) {
+            FieldTextCodec.encode("#s 10")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
             FieldTextCodec.validateChoiceLayout("{CHOICE}\nPilihan A", "Judul\n{CHOICE}\nPilihan A", "TEXT000")
         }
     }
@@ -109,6 +112,30 @@ class FieldTextCodecTest {
             "{CHOICE}\nTeks halaman pertama\nBaris tambahan\n{NEW}\n{CHOICE}\nPilihan",
             "TEXT000"
         )
+    }
+
+    @Test
+    fun everySingleByteCharacterRoundTrips() {
+        for (value in 0x00..0xFD) {
+            val original = byteArrayOf(value.toByte(), 0xFF.toByte())
+            assertArrayEquals(
+                "Single byte 0x%02X".format(value),
+                original,
+                FieldTextCodec.encode(FieldTextCodec.decode(original))
+            )
+        }
+    }
+
+    @Test
+    fun everyFeOpcodeByteRoundTrips() {
+        for (code in 0x00..0xFF) {
+            val original = byteArrayOf(0xFE.toByte(), code.toByte(), 0xFF.toByte())
+            assertArrayEquals(
+                "FE opcode 0x%02X".format(code),
+                original,
+                FieldTextCodec.encode(FieldTextCodec.decode(original))
+            )
+        }
     }
 
 }

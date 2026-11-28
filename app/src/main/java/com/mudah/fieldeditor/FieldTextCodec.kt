@@ -76,7 +76,7 @@ object FieldTextCodec {
         }
     }
 
-    private val windowDirectivePattern = Regex("(?i)^#[xycwhlto]+\\s+[-+]?\\d")
+    private val windowDirectivePattern = Regex("(?i)^#[a-z]+\\s+[-+]?\\d")
 
     init {
         check(normalChars.length == 0xE0) { "Tabel karakter FF7 PC harus memiliki 224 slot." }
@@ -200,7 +200,7 @@ object FieldTextCodec {
     fun encode(text: String): ByteArray {
         val source = text.replace("\r\n", "\n").replace('\r', '\n')
         require(!windowDirectivePattern.containsMatchIn(source)) {
-            "Direktif field/window (#xwlt, #o, dan sejenisnya) tidak didukung oleh editor teks dialog."
+            "Direktif field/window dengan parameter angka tidak didukung oleh editor teks dialog; escape hash awal dengan \\# jika itu teks biasa."
         }
         val output = ArrayList<Byte>()
         var i = 0
