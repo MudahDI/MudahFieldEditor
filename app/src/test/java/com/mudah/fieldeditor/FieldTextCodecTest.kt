@@ -81,6 +81,9 @@ class FieldTextCodecTest {
             FieldTextCodec.encode("#xwlt 10 150 75 1")
         }
         assertThrows(IllegalArgumentException::class.java) {
+            FieldTextCodec.encode("#o 1 2")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
             FieldTextCodec.validateChoiceLayout("{CHOICE}\nPilihan A", "Judul\n{CHOICE}\nPilihan A", "TEXT000")
         }
     }
@@ -97,6 +100,15 @@ class FieldTextCodecTest {
         )
         assertEquals("{C7}{CA}{CB}{CC}{CD}", FieldTextCodec.decode(original))
         assertArrayEquals(original, FieldTextCodec.encode(FieldTextCodec.decode(original)))
+    }
+
+    @Test
+    fun choiceLineNumbersResetAfterNewPage() {
+        FieldTextCodec.validateChoiceLayout(
+            "{CHOICE}\nTeks halaman pertama\n{NEW}\n{CHOICE}\nPilihan",
+            "{CHOICE}\nTeks halaman pertama\nBaris tambahan\n{NEW}\n{CHOICE}\nPilihan",
+            "TEXT000"
+        )
     }
 
 }

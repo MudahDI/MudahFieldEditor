@@ -38,7 +38,7 @@ Escape literal characters with \{, \}, \\, and \#.
 ## Intentionally unsupported
 
 - Unknown brace commands are rejected instead of being silently converted to text.
-- {POS ...} and touphScript window directives such as #xwlt are not text-byte opcodes; they require field-script/window changes and are outside this text-only writer. Escape a literal leading hash with \#.
+- {POS ...}, touphScript window directives such as #xwlt, and question directives such as #o are not text-byte opcodes; they require field-script/window changes and are outside this text-only writer. Escape a literal leading hash with \#.
 - PS1-specific command labels such as {NUM}, {HEX}, {SCROLL}, {RNUM}, and {FIXED} are not mapped to PC opcodes.
 
 ## Validation
