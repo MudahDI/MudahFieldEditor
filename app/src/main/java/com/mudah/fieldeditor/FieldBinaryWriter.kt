@@ -192,7 +192,8 @@ object FieldBinaryWriter {
         verifiedDialogs.forEach { dialog ->
             val expected = translations[dialog.index]
             if (!expected.isNullOrBlank() && expected != dialogInfo.dialogs[dialog.index - 1].preview) {
-                require(dialog.preview == expected) {
+                val canonicalExpected = FieldTextCodec.decode(FieldTextCodec.encode(expected))
+                require(dialog.preview == canonicalExpected) {
                     "Validasi hasil gagal pada dialog ${dialog.index}: teks hasil baca ulang tidak cocok."
                 }
             }
