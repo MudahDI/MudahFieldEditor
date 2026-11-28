@@ -27,11 +27,18 @@ object FieldBinaryWriter {
     fun build(analysis: FieldAnalysis, translations: Map<Int, String>): Result {
         val original = analysis.rawData
         val info = analysis.scriptInfo ?: error("Metadata skrip tidak tersedia.")
+        require(info.valid) {
+            "Metadata skrip tidak lolos validasi: " + info.notes.joinToString("; ")
+        }
         val dialogInfo = info.dialogInfo ?: error("Tabel dialog tidak tersedia.")
         require(dialogInfo.valid && dialogInfo.dialogs.size == dialogInfo.count) {
             "Tabel dialog belum tervalidasi lengkap; ekspor dibatalkan."
         }
         require(dialogInfo.count in 1..256) { "Jumlah dialog di luar batas aman." }
+        val validDialogIndexes = dialogInfo.dialogs.map { it.index }.toSet()
+        require(translations.keys.all { it in validDialogIndexes }) {
+            "Ada nomor TEXT yang tidak terdapat pada field ini."
+        }
 
         val firstSection = analysis.sections.singleOrNull { it.index == 1 }
             ?: error("Section Field Script & Dialog tidak ditemukan.")
@@ -184,18 +191,33 @@ object FieldBinaryWriter {
 
         val compressed = compressLzss(rebuiltRaw)
         val verified = FieldAnalyzer.analyze(compressed)
-        val verifiedDialogs = verified.scriptInfo?.dialogInfo?.dialogs
-            ?: error("Validasi hasil gagal: tabel dialog tidak terbaca.")
-        require(verifiedDialogs.size == dialogInfo.count) {
-            "Validasi hasil gagal: jumlah dialog berubah."
+        val verifiedInfo = verified.scriptInfo
+            ?: error("Validasi hasil gagal: metadata skrip tidak terbaca.")
+        require(verifiedInfo.valid) {
+            "Validasi hasil gagal: metadata skrip hasil rekonstruksi tidak valid."
         }
-        verifiedDialogs.forEach { dialog ->
-            val expected = translations[dialog.index]
-            if (!expected.isNullOrBlank() && expected != dialogInfo.dialogs[dialog.index - 1].preview) {
-                val canonicalExpected = FieldTextCodec.decode(FieldTextCodec.encode(expected))
-                require(dialog.preview == canonicalExpected) {
-                    "Validasi hasil gagal pada dialog ${dialog.index}: teks hasil baca ulang tidak cocok."
-                }
+        val verifiedDialogInfo = verifiedInfo.dialogInfo
+            ?: error("Validasi hasil gagal: tabel dialog tidak terbaca.")
+        val verifiedDialogs = verifiedDialogInfo.dialogs
+        require(verifiedDialogInfo.valid && verifiedDialogs.size == dialogInfo.count) {
+            "Validasi hasil gagal: jumlah atau struktur dialog berubah."
+        }
+        val verifiedByIndex = verifiedDialogs.associateBy { it.index }
+        dialogInfo.dialogs.forEach { originalDialog ->
+            val rebuiltDialog = verifiedByIndex[originalDialog.index]
+                ?: error("Validasi hasil gagal: TEXT${originalDialog.index} hilang.")
+            val translated = translations[originalDialog.index]
+            val expectedBytes = if (translated.isNullOrBlank() || translated == originalDialog.preview) {
+                originalDialog.rawBytes
+            } else {
+                FieldTextCodec.encode(translated)
+            }
+            require(rebuiltDialog.rawBytes.contentEquals(expectedBytes)) {
+                "Validasi hasil gagal pada TEXT${originalDialog.index}: byte dialog tidak cocok."
+            }
+            val expectedPreview = FieldTextCodec.decode(expectedBytes)
+            require(rebuiltDialog.preview == expectedPreview) {
+                "Validasi hasil gagal pada TEXT${originalDialog.index}: teks hasil baca ulang tidak cocok."
             }
         }
 

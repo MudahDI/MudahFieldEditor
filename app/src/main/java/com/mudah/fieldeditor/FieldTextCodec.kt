@@ -172,8 +172,12 @@ object FieldTextCodec {
                 when {
                     rawSingle != null -> {
                         val value = normalized.toInt(16)
-                        require(value != END) {
-                            "0xFF adalah terminator dan tidak boleh berada di tengah teks."
+                        require(value != END && value != 0xFE) {
+                            if (value == END) {
+                                "0xFF adalah terminator dan tidak boleh berada di tengah teks."
+                            } else {
+                                "0xFE harus disertai byte opcode; gunakan format {FE XX}."
+                            }
                         }
                         output.add(value.toByte())
                     }

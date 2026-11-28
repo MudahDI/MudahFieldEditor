@@ -57,6 +57,11 @@ class FieldTextCodecTest {
         assertThrows(IllegalArgumentException::class.java) { FieldTextCodec.encode("{NUM}") }
         assertThrows(IllegalArgumentException::class.java) { FieldTextCodec.encode("{POS cm}") }
         assertThrows(IllegalArgumentException::class.java) { FieldTextCodec.encode("{FF}") }
+        assertThrows(IllegalArgumentException::class.java) { FieldTextCodec.encode("{FE}") }
+        assertArrayEquals(
+            byteArrayOf(0xFE.toByte(), 0xDF.toByte(), 0xFF.toByte()),
+            FieldTextCodec.encode(FieldTextCodec.decode(byteArrayOf(0xFE.toByte(), 0xDF.toByte(), 0xFF.toByte())))
+        )
     }
 
     @Test

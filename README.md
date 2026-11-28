@@ -31,7 +31,7 @@ TXT imports are checked for supported characters and control-code syntax before 
 - {STR OOOO LLLL} is retained as a compatibility alias for MEM3.
 - {MAX} toggles maximum character spacing.
 
-Command names are case-insensitive. Raw-byte tokens {XX} and raw FE-prefixed opcodes {FE XX} are available for inspection and carefully verified special cases. {FF} is forbidden because it terminates a dialog.
+Command names are case-insensitive. Raw-byte tokens {XX} and raw FE-prefixed opcodes {FE XX} are available for inspection and carefully verified special cases. A lone {FE} is invalid; {FF} is forbidden because it terminates a dialog.
 
 Escape literal characters with \{, \}, \\, and \#.
 

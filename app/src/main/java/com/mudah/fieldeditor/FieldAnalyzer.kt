@@ -320,7 +320,7 @@ object FieldAnalyzer {
             count = count,
             dialogs = dialogs,
             pointerBase = stringOffset,
-            valid = dialogs.size == count,
+            valid = dialogs.size == count && notes.isEmpty(),
             notes = notes.distinct()
         )
     }
