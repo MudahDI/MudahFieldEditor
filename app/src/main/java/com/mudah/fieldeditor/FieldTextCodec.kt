@@ -56,6 +56,11 @@ object FieldTextCodec {
         put("PARTY #1", byteArrayOf(0xF3.toByte()))
         put("PARTY #2", byteArrayOf(0xF4.toByte()))
         put("PARTY #3", byteArrayOf(0xF5.toByte()))
+        // Human-readable button aliases used by FF7 dialog TXT files.
+        put("CIRCLE", byteArrayOf(0xF6.toByte()))
+        put("TRIANGLE", byteArrayOf(0xF7.toByte()))
+        put("SQUARE", byteArrayOf(0xF8.toByte()))
+        put("CROSS", byteArrayOf(0xF9.toByte()))
         controlCommands.forEach { (code, name) ->
             put(name, byteArrayOf(0xFE.toByte(), code.toByte()))
         }
