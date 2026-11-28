@@ -957,9 +957,7 @@ class MainActivity : ComponentActivity() {
                 require(temporary.length() == archiveResult.outputBytes) {
                     "Ukuran file sementara tidak cocok dengan hasil rekonstruksi."
                 }
-                contentResolver.openOutputStream(destination)?.use { output ->
-                    temporary.inputStream().use { it.copyTo(output) }
-                } ?: throw IllegalStateException("Tidak dapat membuat file tujuan.")
+                writeVerifiedArchive(destination, temporary, archiveResult.outputBytes)
                 runOnUiThread {
                     isExporting = false
                     status = "LGP massal lolos validasi: ${archiveResult.entryCount} entri diperiksa, ${replacements.size} field diganti, $changedDialogs dialog berubah, ${formatSize(archiveResult.outputBytes)}. Arsip asli tidak diubah."
@@ -1213,9 +1211,7 @@ class MainActivity : ComponentActivity() {
                     throw IllegalStateException("Ukuran file sementara tidak cocok dengan hasil rekonstruksi.")
                 }
 
-                contentResolver.openOutputStream(destination)?.use { output ->
-                    temporary.inputStream().use { input -> input.copyTo(output) }
-                } ?: throw IllegalStateException("Tidak dapat membuat file tujuan.")
+                writeVerifiedArchive(destination, temporary, archiveResult.outputBytes)
 
                 runOnUiThread {
                     isExporting = false
@@ -1240,6 +1236,51 @@ class MainActivity : ComponentActivity() {
                 temporary?.delete()
             }
         }.start()
+    }
+
+    private fun writeVerifiedArchive(destination: Uri, source: java.io.File, expectedBytes: Long) {
+        require(source.isFile && source.length() == expectedBytes && expectedBytes > 0L) {
+            "Arsip sementara kosong atau ukurannya tidak cocok."
+        }
+
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val output = contentResolver.openOutputStream(destination, "wt")
+            ?: throw IllegalStateException("Tidak dapat membuka file tujuan untuk ditulis.")
+        var copied = 0L
+        source.inputStream().use { input ->
+            output.use { target ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    target.write(buffer, 0, read)
+                    digest.update(buffer, 0, read)
+                    copied += read
+                }
+                target.flush()
+            }
+        }
+        require(copied == expectedBytes) {
+            "Penyalinan arsip tidak lengkap: $copied dari $expectedBytes byte."
+        }
+
+        val expectedHash = digest.digest()
+        val verifyDigest = java.security.MessageDigest.getInstance("SHA-256")
+        var verifiedBytes = 0L
+        val verifyInput = contentResolver.openInputStream(destination)
+            ?: throw IllegalStateException("File tujuan tidak dapat dibaca ulang setelah disimpan.")
+        verifyInput.use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                verifyDigest.update(buffer, 0, read)
+                verifiedBytes += read
+            }
+        }
+        require(verifiedBytes == expectedBytes && verifyDigest.digest().contentEquals(expectedHash)) {
+            "Verifikasi penyimpanan gagal: file tujuan berukuran $verifiedBytes byte, seharusnya $expectedBytes byte."
+        }
     }
 
     private fun getArchiveLength(uri: Uri): Long {
