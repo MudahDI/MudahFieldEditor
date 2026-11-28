@@ -749,6 +749,9 @@ class MainActivity : ComponentActivity() {
             throw IllegalArgumentException("Format TXT tidak dikenali. Gunakan penanda ---TEXT000--- untuk setiap dialog.")
         }
 
+        require(source.substring(0, matches.first().range.first).isBlank()) {
+            "Ada teks di luar blok TEXT. Pastikan file dimulai dengan penanda ---TEXT000---."
+        }
         val currentIndexes = currentDialogs.map { it.index }.toSet()
         val imported = linkedMapOf<Int, String>()
         matches.forEachIndexed { position, match ->
@@ -763,7 +766,19 @@ class MainActivity : ComponentActivity() {
             }
             val start = match.range.last + 1
             val end = if (position + 1 < matches.size) matches[position + 1].range.first else source.length
-            val translated = source.substring(start, end).trimEnd('\r', '\n')
+            val rawBlock = source.substring(start, end)
+            val normalizedBlock = rawBlock.replace("\r\n", "\n").replace('\r', '\n')
+            val translated = if (normalizedBlock.endsWith("\n")) normalizedBlock.dropLast(1) else normalizedBlock
+            if (translated.isNotBlank()) {
+                try {
+                    FieldTextCodec.encode(translated)
+                } catch (error: Exception) {
+                    throw IllegalArgumentException(
+                        "TEXT" + textId.toString().padStart(3, '0') + ": " +
+                            (error.message ?: "teks tidak valid")
+                    )
+                }
+            }
             imported[dialogIndex] = translated
         }
         return imported
